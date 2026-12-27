@@ -25,3 +25,7 @@ This is the first playable chapter prototype: free exploration around an origina
 - Three.js 0.160.0 (CDN)
 - Procedurally generated scene and character built from 3D primitives
 - No build step or package installation required
+
+
+## Chapter campaign
+Open `chapters.html` for the chapter-based 3D campaign prototype. It includes a chapter select screen, an introductory birth-of-Rama scene, mobile touch controls, a Pushpaka Vimana scene, and a Jatayu flower-shower sequence. Chapter environments and mission progression are prototype-level; they are not yet a complete photorealistic feature-length game.
