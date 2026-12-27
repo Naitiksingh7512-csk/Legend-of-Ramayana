@@ -51,7 +51,7 @@ function house(x,z){box(x,2.5,z,8,5,7,mats.stone);let r=cyl(x,5.7,z,3.4,3.4,1.1,
 const ground=mesh(new THREE.PlaneGeometry(360,360),mats.sand,0,-.1,0);ground.rotation.x=-Math.PI/2;
 let water;let player=new THREE.Group();world.add(player);
 const body=mesh(new THREE.CapsuleGeometry(.43,1.1,5,10),mats.blue,0,1.35,0,player);
-ball(0,2.45,0,.39,mats.skin).parent=player;
+const head=ball(0,2.45,0,.39,mats.skin);head.parent.remove(head);player.add(head);
 const crown=cyl(0,2.88,0,.23,.3,.35,mats.gold,8);crown.parent.remove(crown);player.add(crown);
 let dhoti=mesh(new THREE.ConeGeometry(.55,.85,8),mats.cloth,0,.55,0,player);
 let sash=box(0,1.55,.39,.12,1.25,.1,mats.gold);sash.parent.remove(sash);player.add(sash);
