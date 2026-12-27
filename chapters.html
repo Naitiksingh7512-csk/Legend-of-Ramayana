@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Legend of Ramayana — Chapter Campaign</title>
+<style>
+:root{--gold:#edc77d;--cream:#fff0d0;--panel:#101b18eF}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101b18;color:var(--cream);font-family:Georgia,serif}canvas{display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start}.brand{color:var(--gold);font-size:clamp(17px,3vw,25px);letter-spacing:.1em;text-shadow:0 2px 8px #000}.panel{background:var(--panel);border:1px solid #c69c5b88;border-radius:12px;padding:10px 13px;backdrop-filter:blur(12px);font:12px/1.5 system-ui}.quest{position:absolute;top:80px;left:14px;max-width:min(350px,calc(100% - 28px))}.quest b{color:var(--gold);font-size:11px;letter-spacing:.1em}.bottom{position:absolute;bottom:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}.controls{font:11px system-ui;color:#f7e4c2aa;text-align:right}
+#menu,#cinema{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07120caa,#07120cee);z-index:5;padding:16px;overflow:auto}
+.card{width:min(850px,100%);max-height:94%;overflow:auto;background:#101b18f5;border:1px solid #c49a58;border-radius:18px;padding:24px;box-shadow:0 18px 80px #000b}
+h1{font-size:clamp(30px,7vw,52px);font-weight:normal;line-height:1.05;color:#f3d28f;margin:8px 0}h2{color:var(--gold);font-weight:normal;margin:0 0 8px}.muted{font:13px/1.6 system-ui;color:#ddcfb5}.chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:18px 0}.chapter{border:1px solid #80623c;background:#1b2a23;border-radius:11px;padding:13px;text-align:left;color:var(--cream);cursor:pointer}.chapter:disabled{opacity:.48;cursor:not-allowed}.chapter strong{display:block;color:var(--gold);font:11px system-ui;letter-spacing:.08em}.chapter span{display:block;margin-top:6px;font-size:17px}.chapter small{display:block;color:#c9b99c;font:11px/1.4 system-ui;margin-top:5px}
+button.primary{background:linear-gradient(135deg,#f2d28f,#a86b2f);border:1px solid #ffe2a4;color:#21170c;font-weight:bold;padding:12px 20px;border-radius:9px;cursor:pointer}
+#cinema{z-index:8;background:radial-gradient(ellipse at center,#62482799,#070d0bea);display:none}.cinemaText{text-align:center;max-width:700px}.cinemaText p{font:16px/1.7 system-ui;color:#f5e6c8}
+#touch{display:none;gap:6px;pointer-events:auto}.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:3px}.pad button,.touchAct button{background:#14231de0;border:1px solid #c69b5c;color:#ffe0a1;border-radius:9px;font-size:17px}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}.touchAct{display:flex;gap:6px}.touchAct button{width:54px;height:54px;font:11px system-ui}
+#toast{position:fixed;left:50%;bottom:23%;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:#08110ff0;border:1px solid #c69b5c;color:#ffedce;font:13px system-ui;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}#toast.show{opacity:1}
+@media(max-width:700px),(pointer:coarse){#touch{display:flex}.controls{display:none}.bottom{bottom:12px}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="top"><div><div class="brand">✦ LEGEND OF RAMAYANA</div><div style="font:10px system-ui;letter-spacing:.2em;color:#e7d5ae">THE EPIC CAMPAIGN</div></div><div class="panel" id="chapterLabel">CHAPTER 01 · AYODHYA</div></div><div class="panel quest" id="quest"><b>MISSION OBJECTIVE</b><br>Begin the sacred story in Ayodhya.</div><div class="bottom"><div id="touch"><div class="pad"><button class="up" data-key="KeyW">▲</button><button class="left" data-key="KeyA">◀</button><button class="down" data-key="KeyS">▼</button><button class="right" data-key="KeyD">▶</button></div><div class="touchAct"><button data-key="ShiftLeft">RUN</button><button data-key="Space">JUMP</button><button id="interact">ACT</button></div></div><div class="controls">WASD / ARROWS · SHIFT RUN · SPACE JUMP · E INTERACT · DRAG TO LOOK</div></div></div>
+<div id="toast"></div>
+<div id="menu"><div class="card"><div class="muted">AN ORIGINAL 3D ADVENTURE INSPIRED BY THE RAMAYANA</div><h1>LEGEND OF<br>RAMAYANA</h1><p class="muted">A chapter-based journey through the epic. Complete each mission to unlock the next. Choose a chapter you have unlocked.</p><div class="chapters" id="chapterGrid"></div><p class="muted">Chapter 01 is the first playable mission. The campaign framework includes all major story arcs; later chapters can be expanded with dedicated cinematic assets, character animation and voice acting.</p><button class="primary" id="resume">CONTINUE JOURNEY</button></div></div>
+<div id="cinema"><div class="cinemaText"><div class="muted" id="cinemaKicker">A SACRED BEGINNING</div><h1 id="cinemaTitle">The Birth of Rama</h1><p id="cinemaBody">In the kingdom of Ayodhya, joy fills the palace...</p><button class="primary" id="cinemaNext">ENTER AYODHYA</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const chapters=[
+["The Birth of Rama","Ayodhya · The royal palace","Witness the celebration of Prince Rama's birth and explore the palace gardens."],
+["The Princes of Ayodhya","Ayodhya · Royal training grounds","Explore the training courtyard and reach the royal archery pavilion."],
+["The Sage's Call","Forest hermitage","Travel with Sage Vishwamitra and protect the sacred yajna site."],
+["The Bow of Shiva","Mithila · Janaka's court","Enter the grand court and approach the legendary bow."],
+["The Great Exile","Chitrakoot · Forest path","Journey into the forest and find the peaceful hermitage."],
+["The Golden Deer","Panchavati · Forest","Follow the mysterious golden deer through the forest."],
+["The Abduction","Panchavati · The sky journey","Discover the trail left by the Pushpaka Vimana and search for Sita."],
+["Jatayu's Courage","Dandaka forest","Find noble Jatayu. A shower of flowers honours his courage and sacrifice."],
+["The Bridge to Lanka","Ocean · Vanara camp","Reach the shore and help prepare the great bridge to Lanka."],
+["The Battle of Lanka","Lanka · Final chapter","Enter the golden city and face the final challenge of the epic."]
+];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8c2c1);scene.fog=new THREE.Fog(0xa8c2c1,55,190);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,450);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe2f0ff,0x55402a,2));const sun=new THREE.DirectionalLight(0xffdfaa,3);sun.position.set(-35,60,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const M=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={sand:M(0xc2a579),stone:M(0xe1d0ae),white:M(0xf3e6ca),gold:M(0xd9ad59,.32,.55),roof:M(0x984d34),leaf:M(0x477448),leaf2:M(0x294e37),wood:M(0x67462e),blue:M(0x286da8),skin:M(0xb87b52),cloth:M(0xe9c77b),dark:M(0x211a17)};
+const world=new THREE.Group();scene.add(world);
+function mesh(g,m,x,y,z,group=world){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+function box(x,y,z,w,h,d,m){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+function cyl(x,y,z,a,b,h,m,n=12){return mesh(new THREE.CylinderGeometry(a,b,h,n),m,x,y,z)}
+function ball(x,y,z,s,m){return mesh(new THREE.SphereGeometry(s,16,12),m,x,y,z)}
+function tree(x,z,s=1){cyl(x,1.3*s,z,.22*s,.35*s,2.6*s,mats.wood);ball(x,3.3*s,z,1.45*s,mats.leaf);ball(x-.75*s,3*s,z+.3*s,.9*s,mats.leaf2);ball(x+.75*s,3.1*s,z-.2*s,.85*s,mats.leaf)}
+function house(x,z){box(x,2.5,z,8,5,7,mats.stone);let r=cyl(x,5.7,z,3.4,3.4,1.1,mats.roof,4);r.rotation.y=Math.PI/4;box(x,1.5,z+3.55,1.4,3,.15,mats.wood)}
+const ground=mesh(new THREE.PlaneGeometry(360,360),mats.sand,0,-.1,0);ground.rotation.x=-Math.PI/2;
+let water;let player=new THREE.Group();world.add(player);
+const body=mesh(new THREE.CapsuleGeometry(.43,1.1,5,10),mats.blue,0,1.35,0,player);
+ball(0,2.45,0,.39,mats.skin).parent=player;
+const crown=cyl(0,2.88,0,.23,.3,.35,mats.gold,8);crown.parent.remove(crown);player.add(crown);
+let dhoti=mesh(new THREE.ConeGeometry(.55,.85,8),mats.cloth,0,.55,0,player);
+let sash=box(0,1.55,.39,.12,1.25,.1,mats.gold);sash.parent.remove(sash);player.add(sash);
+let bow=mesh(new THREE.TorusGeometry(.55,.04,8,22,Math.PI),mats.gold,-.62,1.55,0,player);bow.rotation.z=Math.PI/2;
+let quiver=mesh(new THREE.BoxGeometry(.22,.75,.22),mats.wood,.42,1.65,-.2,player);
+const flowers=new THREE.Group();world.add(flowers);let flowerParts=[];
+for(let i=0;i<100;i++){let p=mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshStandardMaterial({color:[0xffd7e5,0xffe6a1,0xffffff][i%3]}),0,0,0,flowers);flowerParts.push(p);p.visible=false}
+const bird=new THREE.Group();world.add(bird);let birdBody=mesh(new THREE.SphereGeometry(1,16,12),M(0x79563d),0,0,0,bird);birdBody.scale.set(1.3,.55,.7);let wing1=mesh(new THREE.ConeGeometry(.7,2,5),M(0x4e3b32),-.8,.2,0,bird);wing1.rotation.z=Math.PI/2;let wing2=mesh(new THREE.ConeGeometry(.7,2,5),M(0x4e3b32),.8,.2,0,bird);wing2.rotation.z=-Math.PI/2;bird.position.set(0,7,-8);bird.visible=false;
+const vimana=new THREE.Group();world.add(vimana);let vbase=mesh(new THREE.CylinderGeometry(2.5,3.2,.65,8),mats.gold,0,0,0,vimana);let vtop=mesh(new THREE.ConeGeometry(1.8,2,8),mats.gold,0,1.2,0,vimana);for(let i=0;i<8;i++){let a=i*Math.PI/4;let c=mesh(new THREE.ConeGeometry(.35,1.2,6),mats.gold,Math.cos(a)*2.5,.3,Math.sin(a)*2.5,vimana);c.rotation.z=Math.cos(a)*-.45;c.rotation.x=Math.sin(a)*.45}vimana.position.set(0,12,-15);vimana.visible=false;
+let goal=new THREE.Group();world.add(goal);let goalRing=mesh(new THREE.TorusGeometry(1.25,.1,10,32),new THREE.MeshStandardMaterial({color:0xffd36c,emissive:0x7b4a0a}),0,1,0,goal);goalRing.rotation.x=Math.PI/2;let goalPillar=mesh(new THREE.CylinderGeometry(.18,.28,2,8),mats.gold,0,0,0,goal);goal.position.set(0,0,-18);
+let active=0,unlocked=1,started=false,done=false,yaw=0,pitch=.15,drag=false,lastX=0,lastY=0,jumpV=0,grounded=true;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape')openMenu()});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.25,.65);lastX=e.clientX;lastY=e.clientY}});
+function clearWorld(){while(world.children.length){let o=world.children.pop();if(o.geometry)o.geometry.dispose()}world.add(player,flowers,bird,vimana,goal)}
+function buildChapter(n){
+active=n;done=false;clearWorld();water=null;flowers.visible=n===7;bird.visible=n===7;vimana.visible=n===6;goal.position.set(0,0,-20);player.position.set(0,0,22);player.rotation.set(0,0,0);
+const palettes=[0xc2a579,0xc2a579,0x8a9a64,0xd4b27e,0x70834d,0x496a3d,0x526b42,0x365b3c,0x8a9e9c,0x9d835b];ground.material.color.setHex(palettes[n]);
+for(let i=0;i<15;i++){let x=(i%5-2)*18,z=-38-Math.floor(i/5)*17;if(n===0||n===1||n===3){house(x,z)}else{tree(x,z,1.1);tree(x+6,z+8,.7)}}
+if(n===0||n===1||n===3){box(0,2,-25,34,4,28,mats.white);box(0,6,-25,24,5,20,mats.stone);for(let x of [-11,-5,1,7,13]){cyl(x,5,-12,.65,.8,9,mats.white);cyl(x,10,-12,.9,.7,1,mats.gold)}for(let x of [-12,0,12]){box(x,10,-26,5,12,5,mats.white);cyl(x,17,-26,2.1,2.1,2,mats.gold,12)}}
+if(n===4||n===5||n===6||n===7){for(let i=0;i<22;i++)tree(Math.sin(i*4)*34,-45+(i%8)*12,.7+(i%3)*.2)}
+if(n===8){water=mesh(new THREE.PlaneGeometry(180,70),M(0x317e91,.2,.2),0,-.02,-55);water.rotation.x=-Math.PI/2;for(let i=0;i<12;i++)box(-30+i*5,.1,-18,4,.3,5,mats.stone)}
+if(n===9){for(let i=0;i<8;i++){let x=(i%4-1.5)*12,z=-40-Math.floor(i/4)*12;box(x,5,z,8,10,8,mats.gold);cyl(x,11,z,2.5,2.5,2,mats.roof,4)}}
+if(n===6){vimana.visible=true}
+if(n===7){bird.visible=true;bird.position.set(0,7,-10)}
+if(n===0){ // birth celebration cradle and palace lamps
+let cradle=mesh(new THREE.BoxGeometry(2,.5,1),mats.gold,0,.8,-30);cradle.rotation.y=.2;for(let x of [-5,5]){cyl(x,2,-29,.12,.12,4,mats.gold);ball(x,4.2,-29,.4,new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xff9c35,emissiveIntensity:1.4}))}
+}
+document.getElementById('chapterLabel').textContent='CHAPTER '+String(n+1).padStart(2,'0')+' · '+chapters[n][1].split(' · ')[0].toUpperCase();
+document.getElementById('quest').innerHTML='<b>MISSION OBJECTIVE</b><br>'+chapters[n][2]+'<br><span style="color:#e9c77b">Reach the glowing marker and press E / ACT.</span>';
+}
+function renderMenu(){let g=document.getElementById('chapterGrid');g.innerHTML='';chapters.forEach((c,i)=>{let b=document.createElement('button');b.className='chapter';b.disabled=i>=unlocked;b.innerHTML='<strong>CHAPTER '+String(i+1).padStart(2,'0')+(i<unlocked?' · UNLOCKED':' · LOCKED')+'</strong><span>'+c[0]+'</span><small>'+c[1]+'</small>';b.onclick=()=>{buildChapter(i);document.getElementById('menu').style.display='none';started=true;if(i===0)showBirth()};g.appendChild(b)})}
+function openMenu(){started=false;document.getElementById('menu').style.display='grid';renderMenu()}
+function toast(t){let e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+function showBirth(){let c=document.getElementById('cinema');c.style.display='grid';document.getElementById('cinemaKicker').textContent='AYODHYA · A DIVINE CELEBRATION';document.getElementById('cinemaTitle').textContent='The Birth of Rama';document.getElementById('cinemaBody').textContent='In the kingdom of Ayodhya, King Dasharatha and Queen Kausalya welcome Prince Rama. Lamps glow across the palace as the people celebrate the birth of a prince whose story will live through the ages.';document.getElementById('cinemaNext').textContent='BEGIN CHAPTER 1'}
+document.getElementById('cinemaNext').onclick=()=>{document.getElementById('cinema').style.display='none';toast('Explore the palace courtyard. Find the golden marker.')};
+function interact(){if(!started||done)return;if(player.position.distanceTo(goal.position)<4.5){done=true;unlocked=Math.max(unlocked,Math.min(10,active+2));document.getElementById('quest').innerHTML='<b>MISSION COMPLETE</b><br>'+chapters[active][0]+' — completed. Open the chapter menu to continue.';toast('Mission complete! Next chapter unlocked.');renderMenu()}else toast('Move closer to the golden marker, then press ACT / E.')}
+document.getElementById('interact').onclick=interact;document.getElementById('resume').onclick=()=>{document.getElementById('menu').style.display='none';if(!started){buildChapter(0);started=true;showBirth()}else started=true};
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),sp=(keys.ShiftLeft||keys.ShiftRight?12:7)*dt;let dx=Math.sin(yaw)*f+Math.cos(yaw)*s,dz=Math.cos(yaw)*f-Math.sin(yaw)*s;player.position.x=THREE.MathUtils.clamp(player.position.x+dx*sp,-72,72);player.position.z=THREE.MathUtils.clamp(player.position.z-dz*sp,-90,55);if(f||s)player.rotation.y=Math.atan2(dx,-dz);if(keys.Space&&grounded){jumpV=7;grounded=false}jumpV-=18*dt;player.position.y+=jumpV*dt;if(player.position.y<0){player.position.y=0;jumpV=0;grounded=true}
+let target=new THREE.Vector3(player.position.x,player.position.y+2,player.position.z);let desired=new THREE.Vector3(target.x+Math.sin(yaw)*9,target.y+3+pitch*5,target.z+Math.cos(yaw)*9);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);goalRing.rotation.z+=dt*.8;goal.position.y=.35+Math.sin(clock.elapsedTime*2)*.18;
+if(active===7&&bird.visible){bird.position.x=Math.sin(clock.elapsedTime*.55)*8;bird.position.y=7+Math.sin(clock.elapsedTime*1.4)*1.2;if(player.position.distanceTo(new THREE.Vector3(0,0,-10))<11&&!done){flowers.visible=true;flowerParts.forEach((p,i)=>{p.visible=true;p.position.set(Math.sin(i*13)*8,Math.abs(Math.sin(clock.elapsedTime*1.7+i))*10, -10+Math.cos(i*7)*8)});}}
+if(active===6&&vimana.visible){vimana.position.x=Math.sin(clock.elapsedTime*.3)*3;vimana.position.y=12+Math.sin(clock.elapsedTime*.7)*.8;vimana.rotation.y+=dt*.18}
+}else{camera.position.set(0,10,48);camera.lookAt(0,4,-18)}
+renderer.render(scene,camera)}
+buildChapter(0);renderMenu();animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script></body></html>
