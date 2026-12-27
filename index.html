@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b18"><title>Legend of Ramayana — The Journey Begins</title>
+<style>
+:root{color-scheme:dark;--gold:#e9bd67;--cream:#f6e7c6;--panel:rgba(10,20,18,.88)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;font-family:Georgia,serif;color:var(--cream)}
+canvas{display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-size:clamp(17px,3vw,25px);letter-spacing:.09em;color:var(--gold);text-shadow:0 2px 12px #000}
+.sub{font:11px system-ui;letter-spacing:.2em;color:#e7d5ae;margin-top:4px}
+.panel{background:var(--panel);border:1px solid #b98c4b88;border-radius:13px;padding:11px 14px;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0006}
+.stats{font:12px system-ui;line-height:1.7;text-align:right}
+#quest{position:absolute;left:14px;top:92px;max-width:min(340px,calc(100vw - 28px));font:13px/1.5 system-ui}
+#quest b{color:var(--gold);letter-spacing:.08em;font-size:11px}
+#message{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);max-width:90%;text-align:center;font:14px system-ui;background:#08110fe8;border:1px solid #c89d5b88;border-radius:10px;padding:10px 16px;opacity:0;transition:opacity .25s}
+#message.show{opacity:1}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#07120c99,#07120cdd),radial-gradient(ellipse at center,#73542b55,transparent 70%);pointer-events:auto}
+.intro{width:min(560px,calc(100% - 30px));text-align:center;padding:28px 22px;background:#101b18ed;border:1px solid #c49a58;border-radius:18px;box-shadow:0 20px 80px #000b}
+h1{font-size:clamp(30px,7vw,54px);line-height:1.02;color:#f3d28f;margin:8px 0 12px;font-weight:normal}
+.intro p{font:14px/1.65 system-ui;color:#e6dbc4}
+button{pointer-events:auto;background:linear-gradient(135deg,#e9c47a,#a66b2d);border:1px solid #f7dda2;border-radius:9px;color:#20160c;font-weight:800;padding:12px 22px;font-size:14px;cursor:pointer}
+.small{font:11px system-ui;color:#c5b99f;margin-top:12px}
+#touch{position:absolute;bottom:20px;left:18px;right:18px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px;pointer-events:auto}
+.pad button,.act button{padding:0;background:#10201bc9;color:#f5d99c;border:1px solid #c79c5d99;font-size:18px;touch-action:none}
+.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.act{display:flex;gap:8px;pointer-events:auto}.act button{width:58px;height:58px;border-radius:50%;font-size:12px}
+#hint{position:absolute;right:14px;bottom:15px;font:11px system-ui;color:#f4dfb8aa;text-align:right}
+@media(max-width:700px),(pointer:coarse){#touch{display:flex}#hint{display:none}#quest{top:84px}}
+</style>
+</head>
+<body>
+<div id="ui">
+ <div class="top"><div><div class="brand">✦ LEGEND OF RAMAYANA</div><div class="sub">THE EPIC JOURNEY · CHAPTER I</div></div><div class="panel stats">AYODHYA<br><span id="coords">Explore the royal city</span></div></div>
+ <div id="quest" class="panel"><b>YOUR FIRST QUEST</b><br>Explore Ayodhya and reach the golden palace courtyard. Follow the glowing path.</div>
+ <div id="message"></div><div id="hint">WASD / ARROWS · SHIFT SPRINT · SPACE JUMP · MOUSE LOOK</div>
+ <div id="touch"><div class="pad"><button class="up" data-key="KeyW">▲</button><button class="left" data-key="KeyA">◀</button><button class="down" data-key="KeyS">▼</button><button class="right" data-key="KeyD">▶</button></div><div class="act"><button data-key="ShiftLeft">RUN</button><button data-key="Space">JUMP</button></div></div>
+</div>
+<div id="start"><div class="intro"><div class="sub">AN INTERACTIVE 3D ADVENTURE</div><h1>LEGEND OF<br>RAMAYANA</h1><p>Begin the journey in the ancient kingdom of Ayodhya. Explore its riverfront, gardens and royal palace as Prince Rama.</p><button id="play">BEGIN YOUR JOURNEY</button><div class="small">Best experienced in landscape mode · Headphones recommended</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb8c0);scene.fog=new THREE.Fog(0x9bb8c0,65,230);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x59452b,2.0));const sun=new THREE.DirectionalLight(0xffe0a3,3.1);sun.position.set(-45,75,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0xb69b70));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(500,80),new THREE.MeshStandardMaterial({color:0x367f91,roughness:.24,metalness:.25}));water.rotation.x=-Math.PI/2;water.position.set(0,-.03,-83);scene.add(water);
+const stone=mat(0xd6bd91),sand=mat(0xc3a574),white=mat(0xf0dfbd),gold=mat(0xd6a64e,.34,.55),roof=mat(0x9e4e32),leaf=mat(0x456d42),darkLeaf=mat(0x294d37),wood=mat(0x65452e),blue=mat(0x246caa,.48),skin=mat(0xb77b50),cloth=mat(0xe8c77d);
+function box(x,y,z,w,h,d,m,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cyl(x,y,z,rt,rb,h,m,n=12){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function sphere(x,y,z,s,m){let o=new THREE.Mesh(new THREE.SphereGeometry(s,16,12),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function tree(x,z,s=1){cyl(x,1.5*s,z,.28*s,.42*s,3*s,wood);let a=sphere(x,4*s,z,1.8*s,leaf);let b=sphere(x-1*s,3.8*s,z+.3*s,1.15*s,darkLeaf);let c=sphere(x+1*s,4*s,z-.2*s,1.2*s,leaf);return [a,b,c]}
+function house(x,z,w=9,h=6){box(x,h/2,z,w,h,w*.72,stone);let r=cyl(x,h+.65,z,w*.62,w*.62,1.3,roof,4);r.rotation.y=Math.PI/4;box(x,h*.48,z+w*.37,1.7,3,.18,wood);for(let i=-1;i<=1;i++)box(x+i*w*.22,h*.62,z-w*.37,1.2,1.8,.2,blue)}
+// Grand palace complex
+box(0,1.5,15,42,3,34,white);box(0,5,15,30,5,25,stone);box(0,8,15,22,2,19,gold);
+for(let x=-18;x<=18;x+=9){cyl(x,5, -2,1.0,1.25,10,white,12);cyl(x,10,-2,1.25,.8,1.4,gold,12);cyl(x,11.3,-2,.16,.16,1.3,gold,10)}
+for(let x of [-12,-6,0,6,12]){box(x,7,2,2.4,5,.35,wood);box(x,9.8,2,3.1,.35,.7,gold)}
+// palace towers and domes
+for(let x of [-14,14]){box(x,10,10,7,15,7,white);cyl(x,18,10,3.8,3.8,2,gold,16);let d=new THREE.Mesh(new THREE.SphereGeometry(3.4,20,14,0,Math.PI*2,0,Math.PI/2),gold);d.position.set(x,19,10);scene.add(d);cyl(x,23,10,.18,.18,2,gold)}
+// Courtyard, stairs and pillars
+for(let i=0;i<8;i++){box(0,.35+i*.18, -7-i*1.25,22-i*2.0,.35,1.3,stone)}
+for(let x=-15;x<=15;x+=5){cyl(x,2,28,.38,.48,4,white);cyl(x,4.2,28,.58,.4,.5,gold)}
+// Ayodhya streets and homes
+for(let side of [-1,1])for(let i=0;i<5;i++){let x=side*(32+i%2*12),z=-22+i*14;house(x,z,8,5+(i%2));tree(x+side*8,z+5,.8)}
+for(let x=-60;x<=60;x+=22){tree(x,-42,1.1);tree(x,42,.9)}
+// ghats, steps and boats
+for(let i=0;i<9;i++){box(-42+i*3,.12,-37-i*.8,3,.25,8,stone)}
+let boat= new THREE.Group();let hull=new THREE.Mesh(new THREE.BoxGeometry(3.8,.55,1.5),wood);hull.position.y=.35;boat.add(hull);let mast=cyl(0,1.5,0,.08,.08,2.5,wood);boat.add(mast);boat.position.set(12,.1,-82);scene.add(boat);
+// Garden paths and lamps
+for(let x=-30;x<=30;x+=10){cyl(x,.8,-12,.12,.12,1.6,gold);sphere(x,1.7,-12,.25,mat(0xffd68a,.2))}
+for(let i=0;i<18;i++){let x=Math.sin(i*8)*26,z=-32+(i%6)*9;tree(x,z,.55)}
+// decorative banners
+for(let x of [-22,22]){cyl(x,5,8,.08,.08,10,gold);let flag=new THREE.Mesh(new THREE.PlaneGeometry(3,2),new THREE.MeshStandardMaterial({color:0xb34b32,side:THREE.DoubleSide}));flag.position.set(x-1.3,8,8);scene.add(flag)}
+// Player character: stylized royal prince with bow and quiver
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.15,5,10),blue);body.position.y=1.45;body.castShadow=true;player.add(body);
+const head=sphere(0,2.55,0,.42,skin);player.add(head);
+const hair=sphere(0,2.78,-.06,.43,mat(0x201b18));hair.scale.set(1,.58,1);player.add(hair);
+const dhoti=new THREE.Mesh(new THREE.ConeGeometry(.58,.9,8),cloth);dhoti.position.y=.62;player.add(dhoti);
+const sash=box(0,1.65,.43,.13,1.4,.12,gold);sash.rotation.z=-.28;player.add(sash);
+const crown=cyl(0,3.0,0,.26,.36,.35,gold,8);player.add(crown);const jewel=sphere(0,3.23,.02,.13,mat(0x2aa9a1,.2,.4));player.add(jewel);
+for(let x of [-.25,.25]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.65,4,8),skin);arm.position.set(x,1.55,0);arm.rotation.z=x<0?-.25:.25;player.add(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,4,8),cloth);leg.position.set(x*.7,.1,0);player.add(leg)}
+// bow and quiver
+let bow=new THREE.Mesh(new THREE.TorusGeometry(.65,.045,8,24,Math.PI),gold);bow.position.set(-.72,1.55,.05);bow.rotation.z=Math.PI/2;player.add(bow);
+let quiver=box(.45,1.75,-.25,.25,.85,.25,wood);player.add(quiver);
+player.position.set(0,0,47);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+let yaw=0,pitch=.18,drag=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.25,.7);lastX=e.clientX;lastY=e.clientY}});
+let started=false,done=false;const msg=document.getElementById('message');function say(t){msg.textContent=t;msg.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>msg.classList.remove('show'),2600)}
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';say('Welcome, Prince Rama. Your journey through Ayodhya begins.');};
+const clock=new THREE.Clock();let jumpV=0,grounded=true;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+if(started){let speed=(keys.ShiftLeft||keys.ShiftRight?13:7)*dt;let dx=Math.sin(yaw)*forward+Math.cos(yaw)*side;let dz=Math.cos(yaw)*forward-Math.sin(yaw)*side;player.position.x+=dx*speed;player.position.z-=dz*speed;player.position.x=THREE.MathUtils.clamp(player.position.x,-85,85);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,65);if(Math.abs(forward)+Math.abs(side)>.1)player.rotation.y=Math.atan2(dx,-dz);if(keys.Space&&grounded){jumpV=7;grounded=false}jumpV-=19*dt;player.position.y+=jumpV*dt;if(player.position.y<0){player.position.y=0;jumpV=0;grounded=true}
+let target=new THREE.Vector3(player.position.x,player.position.y+2.2,player.position.z);let dist=9;let desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist, target.y+3.3+pitch*5,target.z+Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+document.getElementById('coords').textContent=Math.round(player.position.x)+' · '+Math.round(player.position.z)+' | '+(done?'Quest complete':'Find the palace');
+if(!done&&Math.hypot(player.position.x,player.position.z-8)<10){done=true;document.getElementById('quest').innerHTML='<b>QUEST COMPLETE</b><br>You reached the royal palace of Ayodhya. The next chapter awaits.';say('Quest complete! The royal palace welcomes you. More chapters are coming.')}
+}else{camera.position.set(0,9,62);camera.lookAt(0,5,10)}
+boat.position.x=12+Math.sin(clock.elapsedTime*.35)*3;water.material.color.setHSL(.53,.42,.29+Math.sin(clock.elapsedTime*.5)*.015);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
+</script></body></html>
